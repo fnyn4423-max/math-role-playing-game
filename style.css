@@ -85,8 +85,57 @@ h1 {
 }
 
 .map-screen {
+  position: relative;
+  isolation: isolate;
   padding: 18px 24px 22px;
   background: linear-gradient(180deg, #dbe3b7, #c4d29e);
+}
+
+.map-screen::after {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  content: "";
+  background: #080a10;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.map-screen.stage-transition::after {
+  animation: stage-fade 560ms ease-out both;
+}
+
+@keyframes stage-fade {
+  0% { opacity: 0; }
+  38% { opacity: 0.88; }
+  100% { opacity: 0; }
+}
+
+.map-screen--cave {
+  color: #e2d9d2;
+  background: linear-gradient(180deg, #302a2d, #211f25);
+}
+
+.map-screen--cave .map-kicker {
+  color: #b7a89d;
+}
+
+.map-screen--cave .map-heading h2 {
+  color: #f0dfc8;
+}
+
+.map-screen--cave .map-legend {
+  color: #ded3ca;
+}
+
+.map-screen--cave .map-frame {
+  border-color: #51403a;
+  background: #29272b;
+  box-shadow: 0 8px 18px #09090d99, inset 0 0 0 2px #8c7560;
+}
+
+.map-screen--cave .map-message {
+  color: #e0d1c4;
 }
 
 .map-heading {
@@ -149,6 +198,26 @@ h1 {
   background: #c9a66c;
 }
 
+.legend-cave-wall {
+  background: #51494c;
+}
+
+.legend-cave-floor {
+  background: #453f42;
+}
+
+.legend-cave-crystal {
+  background: radial-gradient(circle, #aaf6ff 0 15%, #39bdcf 35%, #1c515c 70%);
+}
+
+.legend-cave-exit {
+  background: radial-gradient(circle, #e0fff3 0 22%, #59cdb4 45%, #1f6870 75%);
+}
+
+.legend-cave-boss {
+  background: radial-gradient(circle, #69e9ff 0 12%, #24485a 28%, #14151c 70%);
+}
+
 .map-frame {
   width: min(100%, 850px);
   margin: 0 auto;
@@ -175,6 +244,12 @@ h1 {
   gap: 20px;
   width: min(100%, 560px);
   margin: 18px auto 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-screen.stage-transition::after {
+    animation-duration: 1ms;
+  }
 }
 
 .map-message {

@@ -24,13 +24,20 @@
         <div class="map-heading">
           <div>
             <p class="map-kicker">WORLD MAP</p>
-            <h2>みどりの草原</h2>
+            <h2 id="map-title">しげみの迷路</h2>
           </div>
-          <div class="map-legend" aria-label="マップの見かた">
+          <div id="map-legend-forest" class="map-legend" aria-label="森のマップの見かた">
             <span><i class="legend-lawn"></i>芝生</span>
             <span><i class="legend-tree"></i>木・岩</span>
             <span><i class="legend-tall-grass"></i>草むら</span>
             <span><i class="legend-road"></i>道</span>
+          </div>
+          <div id="map-legend-cave" class="map-legend" aria-label="洞窟のマップの見かた" hidden>
+            <span><i class="legend-cave-wall"></i>岩壁</span>
+            <span><i class="legend-cave-floor"></i>石畳</span>
+            <span><i class="legend-cave-crystal"></i>結晶地帯</span>
+            <span><i class="legend-cave-exit"></i>森への出口</span>
+            <span><i class="legend-cave-boss"></i>蒼骨龍ネクロス</span>
           </div>
         </div>
         <div class="map-frame">
@@ -40,14 +47,14 @@
             width="640"
             height="448"
             role="img"
-            aria-label="芝生、木や岩、草むら、土の道があるフィールド"
+            aria-label="35マス四方のしげみの迷路。主人公を中心に表示されます。"
           >
-            矢印キーまたは画面上の十字キーでフィールドを歩けます。
+            木や岩を避け、草むらの通路を進んで洞窟を目指します。矢印キーまたは画面上の十字キーで歩けます。
           </canvas>
         </div>
         <div class="map-controls">
           <p id="map-message" class="map-message" aria-live="polite">
-            矢印キーか十字キーで歩こう。草むらでモンスターに出会うよ。
+            木の壁と草むらの小道を抜けて、奥へ進もう。
           </p>
           <div id="direction-pad" class="direction-pad" role="group" aria-label="移動用十字キー">
             <span></span>

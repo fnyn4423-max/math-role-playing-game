@@ -1,30 +1,89 @@
 const PLAYER_MAX_HP = 30;
-const ENCOUNTER_CHANCE = 0.2;
+const ENCOUNTER_CHANCE = { forest: 0.2, cave: 0.1 };
 const TILE_SIZE = 32;
-const TILE = { LAWN: 0, OBSTACLE: 1, TALL_GRASS: 2, ROAD: 3 };
+const TILE = {
+  LAWN: 0,
+  OBSTACLE: 1,
+  TALL_GRASS: 2,
+  ROAD: 3,
+  CAVE_ENTRANCE: 4,
+  CAVE_FLOOR: 5,
+  CAVE_CRYSTAL: 6,
+  CAVE_EXIT: 7,
+  BOSS: 8,
+};
 
-const MAP_LAYOUT = [
-  "11111111111111111111",
-  "10000000000000000001",
-  "10222000000002220001",
-  "10222000000002220001",
-  "10000100000000000001",
-  "10000100000000000001",
-  "10000000000000000001",
-  "10022200000000000001",
-  "10022200000000000001",
-  "10000000000000222001",
-  "10000000000000222001",
-  "10000000000000000001",
-  "10000000000000000001",
-  "11111111111111111111",
-].map((row) => Array.from(row, Number));
+function createMap(width, height, areas, obstacles = []) {
+  const layout = Array.from({ length: height }, () =>
+    Array(width).fill(TILE.OBSTACLE)
+  );
 
-for (let y = 3; y <= 12; y += 1) MAP_LAYOUT[y][10] = TILE.ROAD;
-for (let x = 7; x <= 10; x += 1) MAP_LAYOUT[8][x] = TILE.ROAD;
-for (const [x, y] of [[6, 4], [6, 5], [13, 6], [8, 11], [17, 7]]) {
-  MAP_LAYOUT[y][x] = TILE.OBSTACLE;
+  for (const [x, y, areaWidth, areaHeight, tile] of areas) {
+    for (let row = y; row < y + areaHeight; row += 1) {
+      for (let column = x; column < x + areaWidth; column += 1) {
+        layout[row][column] = tile;
+      }
+    }
+  }
+
+  for (const [x, y] of obstacles) {
+    layout[y][x] = TILE.OBSTACLE;
+  }
+  for (let x = 0; x < width; x += 1) {
+    layout[0][x] = TILE.OBSTACLE;
+    layout[height - 1][x] = TILE.OBSTACLE;
+  }
+  for (let y = 0; y < height; y += 1) {
+    layout[y][0] = TILE.OBSTACLE;
+    layout[y][width - 1] = TILE.OBSTACLE;
+  }
+  return layout;
 }
+
+const STAGES = {
+  forest: {
+    name: "しげみの迷路",
+    width: 35,
+    height: 35,
+    spawn: { x: 4, y: 31 },
+    returnPosition: { x: 29, y: 5 },
+    layout: createMap(35, 35, [
+      [2, 29, 7, 4, TILE.LAWN],
+      [2, 19, 7, 6, TILE.LAWN],
+      [13, 18, 8, 7, TILE.LAWN],
+      [25, 17, 8, 8, TILE.LAWN],
+      [19, 4, 13, 8, TILE.LAWN],
+      [4, 29, 1, 3, TILE.ROAD],
+      [4, 25, 2, 4, TILE.TALL_GRASS],
+      [9, 21, 4, 3, TILE.TALL_GRASS],
+      [21, 20, 4, 3, TILE.TALL_GRASS],
+      [28, 12, 3, 5, TILE.TALL_GRASS],
+    ], [
+      [3, 21], [7, 23], [15, 20], [19, 22], [27, 21],
+      [22, 7], [25, 9], [6, 31],
+    ]),
+  },
+  cave: {
+    name: "暗闇の洞窟",
+    width: 58,
+    height: 58,
+    spawn: { x: 8, y: 44 },
+    layout: createMap(58, 58, [
+      [4, 42, 14, 12, TILE.CAVE_FLOOR],
+      [18, 44, 12, 6, TILE.CAVE_FLOOR],
+      [28, 34, 14, 16, TILE.CAVE_FLOOR],
+      [38, 26, 6, 12, TILE.CAVE_CRYSTAL],
+      [44, 16, 10, 12, TILE.CAVE_FLOOR],
+      [44, 18, 8, 8, TILE.CAVE_CRYSTAL],
+    ], [
+      [8, 38], [14, 46], [32, 38], [36, 44], [48, 16], [50, 26],
+    ]),
+  },
+};
+
+STAGES.forest.layout[5][30] = TILE.CAVE_ENTRANCE;
+STAGES.cave.layout[46][8] = TILE.CAVE_EXIT;
+STAGES.cave.layout[18][50] = TILE.BOSS;
 
 const elements = {
   answerCm: document.querySelector("#answer-cm"),
@@ -43,9 +102,12 @@ const elements = {
   enemyName: document.querySelector("#enemy-name"),
   enemyCharacter: document.querySelector(".enemy"),
   enemyProgress: document.querySelector(".enemy .health-track"),
+  caveLegend: document.querySelector("#map-legend-cave"),
   mapCanvas: document.querySelector("#map-canvas"),
+  forestLegend: document.querySelector("#map-legend-forest"),
   mapMessage: document.querySelector("#map-message"),
   mapScreen: document.querySelector("#map-screen"),
+  mapTitle: document.querySelector("#map-title"),
   message: document.querySelector("#message"),
   playerHpBar: document.querySelector("#player-hp-bar"),
   playerHpText: document.querySelector("#player-hp-text"),
@@ -61,9 +123,9 @@ const elements = {
 const enemies = [
   { name: "スライム", art: "slime", hp: 20 },
   { name: "コウモリ", art: "bat", hp: 24 },
-  { name: "そらドラゴン", art: "dragon", hp: 30 },
-  { name: "黒炎機竜ガルド", art: "robot", hp: 36 },
-  { name: "蒼骸竜ネクロス", art: "zombie", hp: 42 },
+  { name: "ドラゴン", art: "dragon", hp: 30 },
+  { name: "黒炎気流ドラゴン", art: "robot", hp: 36 },
+  { name: "蒼骨龍ネクロス", art: "zombie", hp: 42 },
 ];
 
 let playerHp = PLAYER_MAX_HP;
@@ -74,8 +136,10 @@ let correctAnswers = 0;
 let currentAnswer = null;
 let currentEnemy = null;
 let defeatedEnemies = new Set();
-let playerPosition = { x: 10, y: 12 };
+let currentStageId = "forest";
+let playerPosition = { ...STAGES.forest.spawn };
 let playerFacing = "down";
+let hasPassedCrystalZone = false;
 let gameActive = false;
 
 function createQuestion() {
@@ -421,6 +485,20 @@ function updateDefeatCount() {
   elements.defeatCount.textContent = String(defeatedEnemies.size);
 }
 
+function updateStageDisplay() {
+  const stage = STAGES[currentStageId];
+  const isCave = currentStageId === "cave";
+  elements.mapTitle.textContent = stage.name;
+  elements.mapScreen.setAttribute("aria-label", stage.name);
+  elements.mapScreen.classList.toggle("map-screen--cave", isCave);
+  elements.forestLegend.hidden = isCave;
+  elements.caveLegend.hidden = !isCave;
+  elements.mapCanvas.setAttribute(
+    "aria-label",
+    `${stage.width}マス四方の${stage.name}。主人公を中心に表示されます。`
+  );
+}
+
 function terrainNoise(x, y, seed) {
   const value = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453;
   return value - Math.floor(value);
@@ -446,6 +524,179 @@ function drawRoadTile(context, x, y) {
     context.fillStyle = index % 2 === 0 ? "#dfc58d" : "#b89560";
     context.fillRect(px, py, 3, 2);
   }
+}
+
+function drawCaveFloorTile(context, x, y) {
+  const left = x * TILE_SIZE;
+  const top = y * TILE_SIZE;
+  const shade = terrainNoise(x, y, 120);
+  context.fillStyle = shade > 0.5 ? "#51494a" : "#453f42";
+  context.fillRect(left, top, TILE_SIZE, TILE_SIZE);
+
+  context.strokeStyle = "#342f33";
+  context.lineWidth = 1;
+  context.beginPath();
+  context.moveTo(left + 3 + terrainNoise(x, y, 121) * 8, top + 8);
+  context.lineTo(left + 12, top + 10 + terrainNoise(y, x, 122) * 5);
+  context.lineTo(left + 16, top + 18);
+  context.moveTo(left + 22, top + 3);
+  context.lineTo(left + 19, top + 11);
+  context.lineTo(left + 27, top + 15);
+  context.stroke();
+  context.fillStyle = "#756b67";
+  context.fillRect(left + 5 + terrainNoise(x, y, 123) * 16, top + 24, 3, 2);
+}
+
+function drawCaveCrystalTile(context, x, y) {
+  const left = x * TILE_SIZE;
+  const top = y * TILE_SIZE;
+  drawCaveFloorTile(context, x, y);
+
+  context.fillStyle = "#1c515c";
+  context.beginPath();
+  context.ellipse(left + 16, top + 20, 12, 8, 0, 0, Math.PI * 2);
+  context.fill();
+  context.shadowColor = "#6be9ff";
+  context.shadowBlur = 7;
+  context.fillStyle = "#55d8e9";
+  context.beginPath();
+  context.moveTo(left + 7, top + 24);
+  context.lineTo(left + 11, top + 10);
+  context.lineTo(left + 15, top + 24);
+  context.closePath();
+  context.moveTo(left + 15, top + 24);
+  context.lineTo(left + 21, top + 5);
+  context.lineTo(left + 25, top + 24);
+  context.closePath();
+  context.fill();
+  context.shadowBlur = 0;
+  context.fillStyle = "#baf8ff";
+  context.fillRect(left + 12, top + 15, 2, 6);
+  context.fillRect(left + 21, top + 11, 2, 8);
+}
+
+function drawCaveWall(context, x, y) {
+  const left = x * TILE_SIZE;
+  const top = y * TILE_SIZE;
+  const shade = terrainNoise(x, y, 130);
+  context.fillStyle = "#29272b";
+  context.fillRect(left, top, TILE_SIZE, TILE_SIZE);
+  context.fillStyle = shade > 0.5 ? "#62595a" : "#51494c";
+  context.beginPath();
+  context.moveTo(left, top + 5 + shade * 5);
+  context.lineTo(left + 9, top + 1);
+  context.lineTo(left + 17, top + 5);
+  context.lineTo(left + 24, top + 2 + terrainNoise(y, x, 131) * 5);
+  context.lineTo(left + TILE_SIZE, top + 8);
+  context.lineTo(left + TILE_SIZE, top + TILE_SIZE);
+  context.lineTo(left, top + TILE_SIZE);
+  context.closePath();
+  context.fill();
+  context.fillStyle = "#827779";
+  context.fillRect(left + 6, top + 7, 8, 3);
+  context.fillRect(left + 20, top + 13, 6, 2);
+  context.fillStyle = "#373236";
+  context.fillRect(left + 3, top + 19, 9, 5);
+}
+
+function drawCaveEntrance(context, x, y) {
+  const left = x * TILE_SIZE;
+  const top = y * TILE_SIZE;
+  context.fillStyle = "#655340";
+  context.beginPath();
+  context.moveTo(left + 1, top + 30);
+  context.lineTo(left + 4, top + 13);
+  context.lineTo(left + 11, top + 5);
+  context.lineTo(left + 16, top + 1);
+  context.lineTo(left + 24, top + 7);
+  context.lineTo(left + 31, top + 18);
+  context.lineTo(left + 31, top + 30);
+  context.closePath();
+  context.fill();
+  context.fillStyle = "#433d3c";
+  context.beginPath();
+  context.arc(left + 16, top + 19, 11, Math.PI, 0);
+  context.lineTo(left + 27, top + 30);
+  context.lineTo(left + 5, top + 30);
+  context.closePath();
+  context.fill();
+  context.fillStyle = "#100f17";
+  context.beginPath();
+  context.arc(left + 16, top + 20, 8, Math.PI, 0);
+  context.lineTo(left + 24, top + 30);
+  context.lineTo(left + 8, top + 30);
+  context.closePath();
+  context.fill();
+  context.fillStyle = "#b49767";
+  context.fillRect(left + 4, top + 26, 4, 4);
+  context.fillRect(left + 24, top + 24, 4, 5);
+}
+
+function drawCaveExit(context, x, y) {
+  const left = x * TILE_SIZE;
+  const top = y * TILE_SIZE;
+  drawCaveFloorTile(context, x, y);
+  context.fillStyle = "#1f6870";
+  context.beginPath();
+  context.ellipse(left + 16, top + 19, 12, 8, 0, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#a8f4dc";
+  context.beginPath();
+  context.arc(left + 16, top + 17, 8, Math.PI, 0);
+  context.lineTo(left + 24, top + 24);
+  context.lineTo(left + 8, top + 24);
+  context.closePath();
+  context.fill();
+  context.fillStyle = "#d5fff0";
+  context.fillRect(left + 12, top + 21, 8, 2);
+  context.fillRect(left + 13, top + 24, 6, 2);
+  context.fillRect(left + 14, top + 27, 4, 2);
+}
+
+function drawCaveBossSymbol(context, x, y, defeated) {
+  const left = x * TILE_SIZE;
+  const top = y * TILE_SIZE;
+  const wingColor = defeated ? "#575b60" : "#24485a";
+  const boneColor = defeated ? "#8d9294" : "#d8e6d9";
+  const glowColor = defeated ? "#67777a" : "#69e9ff";
+
+  context.fillStyle = "#14151c";
+  context.beginPath();
+  context.ellipse(left + 16, top + 27, 13, 4, 0, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = wingColor;
+  context.beginPath();
+  context.moveTo(left + 13, top + 12);
+  context.lineTo(left + 1, top + 5);
+  context.lineTo(left + 5, top + 18);
+  context.lineTo(left + 2, top + 21);
+  context.lineTo(left + 14, top + 20);
+  context.lineTo(left + 18, top + 22);
+  context.lineTo(left + 30, top + 21);
+  context.lineTo(left + 27, top + 17);
+  context.lineTo(left + 31, top + 5);
+  context.lineTo(left + 19, top + 12);
+  context.closePath();
+  context.fill();
+  context.fillStyle = boneColor;
+  context.beginPath();
+  context.ellipse(left + 16, top + 13, 6, 7, 0, 0, Math.PI * 2);
+  context.fill();
+  context.fillRect(left + 12, top + 17, 8, 8);
+  context.fillStyle = glowColor;
+  context.fillRect(left + 12, top + 12, 2, 2);
+  context.fillRect(left + 18, top + 12, 2, 2);
+  context.fillStyle = boneColor;
+  context.beginPath();
+  context.moveTo(left + 12, top + 8);
+  context.lineTo(left + 9, top + 2);
+  context.lineTo(left + 15, top + 7);
+  context.closePath();
+  context.moveTo(left + 20, top + 8);
+  context.lineTo(left + 23, top + 2);
+  context.lineTo(left + 17, top + 7);
+  context.closePath();
+  context.fill();
 }
 
 function drawTallGrassTile(context, x, y) {
@@ -589,23 +840,64 @@ function renderMap() {
   const context = elements.mapCanvas.getContext("2d");
   if (!context) throw new Error("2D canvas is unavailable in this browser.");
 
+  const stage = STAGES[currentStageId];
+  const { layout, width, height } = stage;
   context.imageSmoothingEnabled = false;
+  const mapPixelWidth = width * TILE_SIZE;
+  const mapPixelHeight = height * TILE_SIZE;
+  const playerCenterX = playerPosition.x * TILE_SIZE + TILE_SIZE / 2;
+  const playerCenterY = playerPosition.y * TILE_SIZE + TILE_SIZE / 2;
+  const cameraX = Math.max(
+    0,
+    Math.min(mapPixelWidth - elements.mapCanvas.width, playerCenterX - elements.mapCanvas.width / 2)
+  );
+  const cameraY = Math.max(
+    0,
+    Math.min(mapPixelHeight - elements.mapCanvas.height, playerCenterY - elements.mapCanvas.height / 2)
+  );
+
+  context.clearRect(0, 0, elements.mapCanvas.width, elements.mapCanvas.height);
   context.fillStyle = "#82c96b";
   context.fillRect(0, 0, elements.mapCanvas.width, elements.mapCanvas.height);
+  context.save();
+  context.translate(-cameraX, -cameraY);
 
-  for (let y = 0; y < MAP_LAYOUT.length; y += 1) {
-    for (let x = 0; x < MAP_LAYOUT[y].length; x += 1) {
-      const tile = MAP_LAYOUT[y][x];
-      if (tile === TILE.ROAD) drawRoadTile(context, x, y);
-      else if (tile === TILE.TALL_GRASS) drawTallGrassTile(context, x, y);
-      else drawLawnTexture(context, x, y);
+  const firstColumn = Math.max(0, Math.floor(cameraX / TILE_SIZE) - 1);
+  const lastColumn = Math.min(width, Math.ceil((cameraX + elements.mapCanvas.width) / TILE_SIZE) + 1);
+  const firstRow = Math.max(0, Math.floor(cameraY / TILE_SIZE) - 1);
+  const lastRow = Math.min(height, Math.ceil((cameraY + elements.mapCanvas.height) / TILE_SIZE) + 1);
+
+  for (let y = firstRow; y < lastRow; y += 1) {
+    for (let x = firstColumn; x < lastColumn; x += 1) {
+      const tile = layout[y][x];
+      if (currentStageId === "cave") {
+        if (tile === TILE.CAVE_CRYSTAL) drawCaveCrystalTile(context, x, y);
+        else if (tile === TILE.CAVE_EXIT) drawCaveExit(context, x, y);
+        else {
+          drawCaveFloorTile(context, x, y);
+          if (tile === TILE.BOSS) {
+            drawCaveBossSymbol(context, x, y, defeatedEnemies.has("zombie"));
+          }
+        }
+      } else if (tile === TILE.ROAD) {
+        drawRoadTile(context, x, y);
+      } else if (tile === TILE.TALL_GRASS) {
+        drawTallGrassTile(context, x, y);
+      } else {
+        drawLawnTexture(context, x, y);
+        if (tile === TILE.CAVE_ENTRANCE) drawCaveEntrance(context, x, y);
+      }
     }
   }
 
-  for (let y = 0; y < MAP_LAYOUT.length; y += 1) {
-    for (let x = 0; x < MAP_LAYOUT[y].length; x += 1) {
-      if (MAP_LAYOUT[y][x] !== TILE.OBSTACLE) continue;
-      const border = x === 0 || y === 0 || x === MAP_LAYOUT[y].length - 1 || y === MAP_LAYOUT.length - 1;
+  for (let y = firstRow; y < lastRow; y += 1) {
+    for (let x = firstColumn; x < lastColumn; x += 1) {
+      if (layout[y][x] !== TILE.OBSTACLE) continue;
+      if (currentStageId === "cave") {
+        drawCaveWall(context, x, y);
+        continue;
+      }
+      const border = x === 0 || y === 0 || x === layout[y].length - 1 || y === layout.length - 1;
       const rock = !border && (x * 3 + y * 5) % 4 === 0;
       if (rock) drawRock(context, x, y);
       else drawTree(context, x, y);
@@ -613,6 +905,7 @@ function renderMap() {
   }
 
   drawMapPlayer(context);
+  context.restore();
 }
 
 function startBattle(enemy) {
@@ -659,7 +952,8 @@ function finishBattle() {
   }
 
   elements.mapScreen.hidden = false;
-  elements.mapMessage.textContent = `${defeatedName}をたおした！草むらを進んで次の敵を探そう。`;
+  const encounterArea = currentStageId === "cave" ? "結晶地帯" : "草むら";
+  elements.mapMessage.textContent = `${defeatedName}をたおした！${encounterArea}を進んで次の敵を探そう。`;
   renderMap();
 }
 
@@ -675,19 +969,38 @@ function finishGame() {
   elements.restartButton.hidden = false;
 }
 
-function tryGrassEncounter() {
-  if (Math.random() >= ENCOUNTER_CHANCE) return;
+function tryEncounter() {
+  if (Math.random() >= ENCOUNTER_CHANCE[currentStageId]) return;
 
-  const starters = enemies.slice(0, 2).filter((enemy) => !defeatedEnemies.has(enemy.art));
-  if (starters.length > 0) {
-    const enemy = starters[Math.floor(Math.random() * starters.length)];
+  const stageEnemies = currentStageId === "forest" ? enemies.slice(0, 2) : enemies.slice(2, 4);
+  const availableEnemies = currentStageId === "forest"
+    ? stageEnemies
+    : stageEnemies.filter((enemy) => !defeatedEnemies.has(enemy.art));
+  if (availableEnemies.length > 0) {
+    const enemyIndex = Math.floor(Math.random() * availableEnemies.length);
+    const enemy = availableEnemies[enemyIndex];
     startBattle(enemy);
-    return;
   }
-
-  const nextBoss = enemies.slice(2).find((enemy) => !defeatedEnemies.has(enemy.art));
-  if (nextBoss) startBattle(nextBoss);
 }
+
+function transitionToStage(stageId, position, message) {
+  currentStageId = stageId;
+  playerPosition = { ...position };
+  playerFacing = "down";
+  hasPassedCrystalZone = false;
+  updateStageDisplay();
+  elements.mapMessage.textContent = message;
+  renderMap();
+  elements.mapScreen.classList.remove("stage-transition");
+  void elements.mapScreen.offsetWidth;
+  elements.mapScreen.classList.add("stage-transition");
+}
+
+elements.mapScreen.addEventListener("animationend", (event) => {
+  if (event.animationName === "stage-fade") {
+    elements.mapScreen.classList.remove("stage-transition");
+  }
+});
 
 function movePlayer(direction) {
   if (elements.mapScreen.hidden || gameActive) return;
@@ -704,27 +1017,63 @@ function movePlayer(direction) {
   playerFacing = direction;
   const nextX = playerPosition.x + offset.x;
   const nextY = playerPosition.y + offset.y;
+  const { layout, width, height } = STAGES[currentStageId];
   if (
     nextX < 0 ||
     nextY < 0 ||
-    nextY >= MAP_LAYOUT.length ||
-    nextX >= MAP_LAYOUT[0].length
+    nextY >= height ||
+    nextX >= width
   ) return;
 
-  if (MAP_LAYOUT[nextY][nextX] === TILE.OBSTACLE) {
+  const tile = layout[nextY][nextX];
+  if (tile === TILE.OBSTACLE) {
     renderMap();
     elements.mapMessage.textContent = "木や岩があって進めない！";
     return;
   }
 
+  if (currentStageId === "cave" && tile === TILE.BOSS) {
+    if (!hasPassedCrystalZone) {
+      renderMap();
+      elements.mapMessage.textContent = "結晶地帯を通り抜けないと、ボスに近づけない！";
+      return;
+    }
+    if (!defeatedEnemies.has("zombie")) {
+      elements.mapMessage.textContent = "蒼骨龍ネクロスに近づいた！ボス戦だ！";
+      startBattle(enemies.find((enemy) => enemy.art === "zombie"));
+      return;
+    }
+  }
+
+  const previousTile = layout[playerPosition.y][playerPosition.x];
   playerPosition = { x: nextX, y: nextY };
+  if (
+    currentStageId === "cave" &&
+    previousTile === TILE.CAVE_CRYSTAL &&
+    tile === TILE.CAVE_FLOOR
+  ) {
+    hasPassedCrystalZone = true;
+  }
+  if (currentStageId === "forest" && tile === TILE.CAVE_ENTRANCE) {
+    transitionToStage("cave", STAGES.cave.spawn, "結晶地帯を抜けて、最奥のネクロスを目指そう！");
+    return;
+  }
+  if (currentStageId === "cave" && tile === TILE.CAVE_EXIT) {
+    transitionToStage("forest", STAGES.forest.returnPosition, "森へ戻ってきた。洞窟へは入り口から再び進める。");
+    return;
+  }
+
   renderMap();
-  const tile = MAP_LAYOUT[nextY][nextX];
-  if (tile === TILE.TALL_GRASS) {
+  if (currentStageId === "forest" && tile === TILE.TALL_GRASS) {
     elements.mapMessage.textContent = "草むらを歩いている……";
-    tryGrassEncounter();
+    tryEncounter();
+  } else if (currentStageId === "cave" && tile === TILE.CAVE_CRYSTAL) {
+    elements.mapMessage.textContent = "結晶が怪しく光っている……強敵の気配がする！";
+    tryEncounter();
   } else if (tile === TILE.ROAD) {
     elements.mapMessage.textContent = "土の道を進んでいる。草むらを探検しよう。";
+  } else if (currentStageId === "cave") {
+    elements.mapMessage.textContent = "石畳の通路を進んでいる。出口の光を目指そう。";
   } else {
     elements.mapMessage.textContent = "芝生の上を歩いている。ここでは敵に出会わない。";
   }
@@ -738,16 +1087,20 @@ function startGame() {
   currentAnswer = null;
   currentEnemy = null;
   defeatedEnemies = new Set();
-  playerPosition = { x: 10, y: 12 };
+  currentStageId = "forest";
+  playerPosition = { ...STAGES.forest.spawn };
   playerFacing = "down";
+  hasPassedCrystalZone = false;
   gameActive = false;
   elements.mapScreen.hidden = false;
   elements.battleScreen.hidden = true;
   elements.clearScreen.hidden = true;
   elements.battlefield.classList.remove("is-battling");
+  elements.mapScreen.classList.remove("stage-transition");
   elements.score.hidden = true;
   elements.restartButton.hidden = true;
-  elements.mapMessage.textContent = "矢印キーか十字キーで歩こう。草むらで敵に出会うよ。";
+  updateStageDisplay();
+  elements.mapMessage.textContent = "草むらの小道を抜けて、最奥の洞窟を目指そう。";
   updateDefeatCount();
   renderMap();
 }
