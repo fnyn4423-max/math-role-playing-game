@@ -1,5 +1,30 @@
 const PLAYER_MAX_HP = 30;
-const ENEMY_MAX_HP = 20;
+const ENCOUNTER_CHANCE = 0.2;
+const TILE_SIZE = 32;
+const TILE = { LAWN: 0, OBSTACLE: 1, TALL_GRASS: 2, ROAD: 3 };
+
+const MAP_LAYOUT = [
+  "11111111111111111111",
+  "10000000000000000001",
+  "10222000000002220001",
+  "10222000000002220001",
+  "10000100000000000001",
+  "10000100000000000001",
+  "10000000000000000001",
+  "10022200000000000001",
+  "10022200000000000001",
+  "10000000000000222001",
+  "10000000000000222001",
+  "10000000000000000001",
+  "10000000000000000001",
+  "11111111111111111111",
+].map((row) => Array.from(row, Number));
+
+for (let y = 3; y <= 12; y += 1) MAP_LAYOUT[y][10] = TILE.ROAD;
+for (let x = 7; x <= 10; x += 1) MAP_LAYOUT[8][x] = TILE.ROAD;
+for (const [x, y] of [[6, 4], [6, 5], [13, 6], [8, 11], [17, 7]]) {
+  MAP_LAYOUT[y][x] = TILE.OBSTACLE;
+}
 
 const elements = {
   answerCm: document.querySelector("#answer-cm"),
@@ -7,11 +32,20 @@ const elements = {
   answerMmGroup: document.querySelector("#answer-mm-group"),
   answerForm: document.querySelector("#answer-form"),
   battlefield: document.querySelector(".battlefield"),
+  battleScreen: document.querySelector("#battle-screen"),
+  clearRestartButton: document.querySelector("#clear-restart-button"),
+  clearScreen: document.querySelector("#clear-screen"),
+  clearScore: document.querySelector("#clear-score"),
+  defeatCount: document.querySelector("#defeat-count"),
+  directionPad: document.querySelector("#direction-pad"),
   enemyHpBar: document.querySelector("#enemy-hp-bar"),
   enemyHpText: document.querySelector("#enemy-hp-text"),
   enemyName: document.querySelector("#enemy-name"),
   enemyCharacter: document.querySelector(".enemy"),
   enemyProgress: document.querySelector(".enemy .health-track"),
+  mapCanvas: document.querySelector("#map-canvas"),
+  mapMessage: document.querySelector("#map-message"),
+  mapScreen: document.querySelector("#map-screen"),
   message: document.querySelector("#message"),
   playerHpBar: document.querySelector("#player-hp-bar"),
   playerHpText: document.querySelector("#player-hp-text"),
@@ -21,46 +55,49 @@ const elements = {
   restartButton: document.querySelector("#restart-button"),
   ruler: document.querySelector("#ruler"),
   score: document.querySelector("#score"),
-  startButton: document.querySelector("#start-button"),
   submitButton: document.querySelector("#submit-button"),
 };
 
 const enemies = [
   { name: "スライム", art: "slime", hp: 20 },
-  { name: "コケモリ", art: "goblin", hp: 24 },
+  { name: "コウモリ", art: "bat", hp: 24 },
   { name: "そらドラゴン", art: "dragon", hp: 30 },
   { name: "黒炎機竜ガルド", art: "robot", hp: 36 },
   { name: "蒼骸竜ネクロス", art: "zombie", hp: 42 },
 ];
 
 let playerHp = PLAYER_MAX_HP;
-let enemyHp = ENEMY_MAX_HP;
-let enemyMaxHp = ENEMY_MAX_HP;
-let level = 1;
+let enemyHp = 0;
+let enemyMaxHp = 0;
+let questionStage = 1;
 let correctAnswers = 0;
 let currentAnswer = null;
+let currentEnemy = null;
+let defeatedEnemies = new Set();
+let playerPosition = { x: 10, y: 12 };
+let playerFacing = "down";
 let gameActive = false;
 
 function createQuestion() {
-  const centimeters = Math.floor(Math.random() * (level === 1 ? 10 : 9)) + 1;
-  const millimeters = level === 1 ? 0 : Math.floor(Math.random() * 9) + 1;
+  const centimeters = Math.floor(Math.random() * (questionStage === 1 ? 10 : 9)) + 1;
+  const millimeters = questionStage === 1 ? 0 : Math.floor(Math.random() * 9) + 1;
   const totalMillimeters = centimeters * 10 + millimeters;
 
   currentAnswer = { centimeters, millimeters };
-  elements.questionLabel.textContent = level === 1
+  elements.questionLabel.textContent = questionStage === 1
     ? "ものさしを見て、cmで答えよう"
     : "ものさしを見て、cmとmmで答えよう";
   elements.question.textContent = "この長さは？";
-  elements.answerMmGroup.hidden = level === 1;
+  elements.answerMmGroup.hidden = questionStage === 1;
   elements.answerCm.required = true;
-  elements.answerMm.required = level > 1;
-  elements.answerMm.disabled = !gameActive || level === 1;
+  elements.answerMm.required = questionStage > 1;
+  elements.answerMm.disabled = !gameActive || questionStage === 1;
   elements.ruler.hidden = false;
   elements.ruler.setAttribute(
     "aria-label",
     `ものさしの0から${centimeters}センチ${millimeters ? `${millimeters}ミリ` : ""}までの長さ`
   );
-  elements.ruler.innerHTML = createRuler(totalMillimeters, level > 1);
+  elements.ruler.innerHTML = createRuler(totalMillimeters, questionStage > 1);
   elements.answerCm.value = "";
   elements.answerMm.value = "";
 }
@@ -113,25 +150,27 @@ function createEnemyArt(type) {
       <circle cx="59" cy="137" r="5" fill="#f28d91" opacity=".8" /><circle cx="146" cy="137" r="5" fill="#f28d91" opacity=".8" />
       <path d="m115 68 9 13" stroke="#f0fff2" stroke-opacity=".75" stroke-width="4" stroke-linecap="round" />
     `,
-    goblin: `
-      <path d="m52 70-37-29 14 56 28 9m80-36 37-29-14 56-28 9" fill="#81a94d" stroke="#384c36" stroke-width="7" stroke-linejoin="round" />
-      <path d="M43 170c-7-35 3-78 27-99 19-17 54-15 72 4 19 21 23 63 13 94l-25 28-64-4z" fill="url(#enemy-body)" stroke="#384c36" stroke-width="7" stroke-linejoin="round" />
-      <path d="m62 80 7-27 17 22m27-1 21-24 5 33" fill="#d5aa55" stroke="#694c38" stroke-width="5" stroke-linejoin="round" />
-      <path d="m60 112 29 5m18 0 30-8" stroke="#263b32" stroke-width="9" stroke-linecap="round" />
-      <ellipse cx="77" cy="122" rx="6" ry="8" fill="#ffd968" /><ellipse cx="123" cy="120" rx="6" ry="8" fill="#ffd968" />
-      <ellipse cx="80" cy="122" rx="2" ry="6" fill="#252d32" /><ellipse cx="126" cy="120" rx="2" ry="6" fill="#252d32" />
-      <path d="m83 148 12-7 10 8 11-8 12 7-8 18H90z" fill="#633f3b" stroke="#3b3033" stroke-width="4" />
-      <path d="m92 147 5 10 5-10 6 10 5-10" fill="#fff2d6" />
-      <path d="m54 151-18 14m111-15 20 10" stroke="#536e3c" stroke-width="10" stroke-linecap="round" />
-      <path d="m50 172 15 2m77 1 15-3" stroke="#e1c66c" stroke-width="5" stroke-linecap="round" />
-      <path d="m139 92 10 8" stroke="#f1d0a0" stroke-width="4" stroke-linecap="round" />
+    bat: `
+      <g class="bat-wings" fill="#392f62" stroke="#211c3e" stroke-width="6" stroke-linejoin="round">
+        <path d="M91 100C66 65 34 52 16 69c13 3 19 13 19 25-12-5-23-1-26 8 20 5 30 18 31 34-10-2-18 2-20 11 19 9 32 22 42 39l34-29z" />
+        <path d="M124 100c26-35 58-48 76-31-13 3-19 13-19 25 12-5 23-1 26 8-20 5-30 18-31 34 10-2 18 2 20 11-19 9-32 22-42 39l-34-29z" />
+      </g>
+      <g class="bat-body">
+        <path d="m81 76 8-37 23 28 21-28 8 38 18 21-14 54-28 31-31-31-14-54z" fill="url(#enemy-body)" stroke="#33284e" stroke-width="6" stroke-linejoin="round" />
+        <path d="m89 52 9-18 15 31m28-31 15 18-24 12" fill="#544477" stroke="#33284e" stroke-width="5" stroke-linejoin="round" />
+        <path d="m90 99 19 7m13 0 19-7" stroke="#221c3a" stroke-width="7" stroke-linecap="round" />
+        <ellipse cx="101" cy="108" rx="5" ry="7" fill="#ffe17a" /><ellipse cx="131" cy="108" rx="5" ry="7" fill="#ffe17a" />
+        <ellipse cx="102" cy="108" rx="2" ry="5" fill="#171629" /><ellipse cx="132" cy="108" rx="2" ry="5" fill="#171629" />
+        <path d="m102 132 10 7 8-7 8 7 10-7" fill="none" stroke="#f3e8d1" stroke-width="4" stroke-linecap="round" />
+        <path d="m111 137 4 11m9-11 1 11" stroke="#fff1d2" stroke-width="3" />
+        <path d="m99 163-4 18m37-18 5 18" stroke="#594d79" stroke-width="7" stroke-linecap="round" />
+      </g>
     `,
   };
   const creature = creatures[type] ?? creatures.slime;
   const palettes = {
     slime: ["#8bf5d7", "#37acb2", "#176178"],
-    goblin: ["#d9db82", "#86ad50", "#3b633f"],
-    dragon: ["#d7adf4", "#8263b2", "#483c78"],
+    bat: ["#b6a2ee", "#6655a2", "#352e60"],
   };
   const [highlight, midtone, shadow] = palettes[type] ?? palettes.slime;
 
@@ -371,17 +410,222 @@ function updateHealth() {
 
 function setAnswering(enabled) {
   elements.answerCm.disabled = !enabled;
-  elements.answerMm.disabled = !enabled || level === 1;
+  elements.answerMm.disabled = !enabled || questionStage === 1;
   elements.submitButton.disabled = !enabled;
   if (enabled) {
     elements.answerCm.focus();
   }
 }
 
-function loadEnemy() {
-  const enemy = enemies[Math.min(level - 1, enemies.length - 1)];
-  enemyMaxHp = enemy.hp + Math.max(0, level - enemies.length) * 4;
+function updateDefeatCount() {
+  elements.defeatCount.textContent = String(defeatedEnemies.size);
+}
+
+function terrainNoise(x, y, seed) {
+  const value = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453;
+  return value - Math.floor(value);
+}
+
+function drawLawnTexture(context, x, y) {
+  for (let index = 0; index < 5; index += 1) {
+    const px = x * TILE_SIZE + 4 + terrainNoise(x, y, index) * (TILE_SIZE - 8);
+    const py = y * TILE_SIZE + 4 + terrainNoise(y, x, index + 10) * (TILE_SIZE - 8);
+    context.fillStyle = index % 2 === 0 ? "#9bd778" : "#6bb85f";
+    context.fillRect(px, py, 2, 2);
+  }
+}
+
+function drawRoadTile(context, x, y) {
+  const left = x * TILE_SIZE;
+  const top = y * TILE_SIZE;
+  context.fillStyle = "#c9a66c";
+  context.fillRect(left, top, TILE_SIZE, TILE_SIZE);
+  for (let index = 0; index < 4; index += 1) {
+    const px = left + 4 + terrainNoise(x, y, index + 30) * (TILE_SIZE - 8);
+    const py = top + 4 + terrainNoise(y, x, index + 40) * (TILE_SIZE - 8);
+    context.fillStyle = index % 2 === 0 ? "#dfc58d" : "#b89560";
+    context.fillRect(px, py, 3, 2);
+  }
+}
+
+function drawTallGrassTile(context, x, y) {
+  const left = x * TILE_SIZE;
+  const top = y * TILE_SIZE;
+  context.fillStyle = "#4d9850";
+  context.fillRect(left, top, TILE_SIZE, TILE_SIZE);
+
+  for (let index = 0; index < 7; index += 1) {
+    const baseX = left + 2 + terrainNoise(x, y, index + 60) * (TILE_SIZE - 4);
+    const baseY = top + TILE_SIZE - 1;
+    const height = 12 + terrainNoise(y, x, index + 70) * 12;
+    const lean = (terrainNoise(x, y, index + 80) - 0.5) * 10;
+    context.beginPath();
+    context.moveTo(baseX - 4, baseY);
+    context.quadraticCurveTo(baseX + lean, baseY - height * 0.55, baseX + lean, baseY - height);
+    context.quadraticCurveTo(baseX + lean + 2, baseY - height * 0.45, baseX + 5, baseY);
+    context.closePath();
+    context.fillStyle = ["#286e3e", "#347e43", "#3d8748", "#73b85a"][index % 4];
+    context.fill();
+    context.strokeStyle = "#205d38";
+    context.lineWidth = 1;
+    context.stroke();
+  }
+}
+
+function drawTree(context, x, y) {
+  const centerX = x * TILE_SIZE + TILE_SIZE / 2;
+  const centerY = y * TILE_SIZE + TILE_SIZE / 2;
+  const shade = terrainNoise(x, y, 100);
+  context.fillStyle = "#31573b66";
+  context.beginPath();
+  context.ellipse(centerX + 2, centerY + 13, 14, 6, 0, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#705039";
+  context.fillRect(centerX - 4, centerY + 2, 8, 13);
+
+  context.fillStyle = shade > 0.55 ? "#245f3e" : "#2b7044";
+  context.beginPath();
+  context.arc(centerX, centerY - 2, 15, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#398750";
+  context.beginPath();
+  context.arc(centerX - 5, centerY - 6, 10, 0, Math.PI * 2);
+  context.arc(centerX + 6, centerY - 5, 9, 0, Math.PI * 2);
+  context.arc(centerX, centerY - 11, 9, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#78b962";
+  context.beginPath();
+  context.arc(centerX - 5, centerY - 10, 4, 0, Math.PI * 2);
+  context.fill();
+}
+
+function drawRock(context, x, y) {
+  const centerX = x * TILE_SIZE + TILE_SIZE / 2;
+  const centerY = y * TILE_SIZE + TILE_SIZE / 2 + 3;
+  context.fillStyle = "#344b3b66";
+  context.beginPath();
+  context.ellipse(centerX, centerY + 7, 14, 5, 0, 0, Math.PI * 2);
+  context.fill();
+  context.beginPath();
+  context.moveTo(centerX - 13, centerY + 5);
+  context.lineTo(centerX - 10, centerY - 6);
+  context.lineTo(centerX - 2, centerY - 13);
+  context.lineTo(centerX + 8, centerY - 10);
+  context.lineTo(centerX + 14, centerY - 1);
+  context.lineTo(centerX + 11, centerY + 7);
+  context.closePath();
+  const rock = context.createLinearGradient(centerX - 8, centerY - 10, centerX + 9, centerY + 8);
+  rock.addColorStop(0, "#c2c7bd");
+  rock.addColorStop(0.45, "#858f8b");
+  rock.addColorStop(1, "#586867");
+  context.fillStyle = rock;
+  context.fill();
+  context.fillStyle = "#e0e1d5";
+  context.beginPath();
+  context.moveTo(centerX - 8, centerY - 5);
+  context.lineTo(centerX - 2, centerY - 11);
+  context.lineTo(centerX + 2, centerY - 4);
+  context.closePath();
+  context.fill();
+}
+
+function drawMapPlayer(context) {
+  const centerX = playerPosition.x * TILE_SIZE + TILE_SIZE / 2;
+  const centerY = playerPosition.y * TILE_SIZE + TILE_SIZE / 2;
+  context.save();
+  context.translate(centerX, centerY);
+  if (playerFacing === "left") context.scale(-1, 1);
+
+  context.fillStyle = "#31533c99";
+  context.beginPath();
+  context.ellipse(0, 12, 10, 4, 0, 0, Math.PI * 2);
+  context.fill();
+  context.translate(-11, -14);
+
+  context.fillStyle = "#49383a";
+  context.fillRect(4, 22, 5, 5);
+  context.fillRect(13, 22, 5, 5);
+  context.fillStyle = "#34445c";
+  context.fillRect(5, 17, 5, 7);
+  context.fillRect(12, 17, 5, 7);
+  context.fillStyle = "#d64f50";
+  context.fillRect(3, 10, 16, 8);
+  context.fillStyle = "#f0c95e";
+  context.fillRect(2, 12, 3, 7);
+  context.fillRect(17, 12, 3, 7);
+  context.fillStyle = "#f2c99e";
+  context.fillRect(6, 4, 10, 8);
+  context.fillStyle = "#523a35";
+  context.fillRect(5, 4, 12, 3);
+  context.fillRect(5, 7, 3, 5);
+
+  if (playerFacing === "up") {
+    context.fillStyle = "#8c3441";
+    context.fillRect(4, 1, 14, 5);
+    context.fillStyle = "#d95850";
+    context.fillRect(7, 0, 10, 5);
+    context.fillStyle = "#3e2d38";
+    context.fillRect(8, 5, 8, 3);
+  } else {
+    context.fillStyle = "#a93843";
+    context.fillRect(3, 1, 15, 5);
+    context.fillStyle = "#e45b52";
+    context.fillRect(7, 0, 12, 5);
+    context.fillStyle = "#f1d78d";
+    context.fillRect(6, 3, 10, 2);
+    context.fillStyle = "#252d3b";
+    if (playerFacing === "down") {
+      context.fillRect(8, 7, 2, 2);
+      context.fillRect(13, 7, 2, 2);
+    } else {
+      context.fillRect(13, 7, 2, 2);
+    }
+  }
+
+  context.restore();
+}
+
+function renderMap() {
+  const context = elements.mapCanvas.getContext("2d");
+  if (!context) throw new Error("2D canvas is unavailable in this browser.");
+
+  context.imageSmoothingEnabled = false;
+  context.fillStyle = "#82c96b";
+  context.fillRect(0, 0, elements.mapCanvas.width, elements.mapCanvas.height);
+
+  for (let y = 0; y < MAP_LAYOUT.length; y += 1) {
+    for (let x = 0; x < MAP_LAYOUT[y].length; x += 1) {
+      const tile = MAP_LAYOUT[y][x];
+      if (tile === TILE.ROAD) drawRoadTile(context, x, y);
+      else if (tile === TILE.TALL_GRASS) drawTallGrassTile(context, x, y);
+      else drawLawnTexture(context, x, y);
+    }
+  }
+
+  for (let y = 0; y < MAP_LAYOUT.length; y += 1) {
+    for (let x = 0; x < MAP_LAYOUT[y].length; x += 1) {
+      if (MAP_LAYOUT[y][x] !== TILE.OBSTACLE) continue;
+      const border = x === 0 || y === 0 || x === MAP_LAYOUT[y].length - 1 || y === MAP_LAYOUT.length - 1;
+      const rock = !border && (x * 3 + y * 5) % 4 === 0;
+      if (rock) drawRock(context, x, y);
+      else drawTree(context, x, y);
+    }
+  }
+
+  drawMapPlayer(context);
+}
+
+function startBattle(enemy) {
+  currentEnemy = enemy;
+  questionStage = enemy.art === "slime" || enemy.art === "bat" ? 1 : 2;
+  enemyMaxHp = enemy.hp;
   enemyHp = enemyMaxHp;
+  gameActive = true;
+  elements.mapScreen.hidden = true;
+  elements.battleScreen.hidden = false;
+  elements.clearScreen.hidden = true;
+  elements.score.hidden = true;
+  elements.restartButton.hidden = true;
   elements.enemyCharacter.classList.toggle(
     "enemy--large",
     ["dragon", "robot", "zombie"].includes(enemy.art)
@@ -389,64 +633,153 @@ function loadEnemy() {
   elements.enemyName.textContent = enemy.name;
   elements.enemyProgress.setAttribute("aria-label", `${enemy.name}のHP`);
   document.querySelector("#enemy-art").innerHTML = createEnemyArt(enemy.art);
-  elements.ruler.hidden = true;
-  elements.question.textContent = "準備はいい？";
+  elements.battlefield.classList.add("is-battling");
+  elements.message.textContent = `${enemy.name}があらわれた！`;
+  createQuestion();
   updateHealth();
+  setAnswering(true);
 }
 
-function finishGame(won) {
+function finishBattle() {
+  const defeatedName = currentEnemy.name;
+  defeatedEnemies.add(currentEnemy.art);
   gameActive = false;
   elements.battlefield.classList.remove("is-battling");
   setAnswering(false);
-  elements.question.textContent = won ? "クエストクリア！" : "ゲームオーバー";
   elements.ruler.hidden = true;
-  elements.message.textContent = won
-    ? "すべてのモンスターをたおした！"
-    : "HPがなくなってしまった……";
+  currentEnemy = null;
+  updateDefeatCount();
+  elements.battleScreen.hidden = true;
+
+  if (defeatedEnemies.size === enemies.length) {
+    elements.mapScreen.hidden = true;
+    elements.clearScreen.hidden = false;
+    elements.clearScore.textContent = `正解数：${correctAnswers}`;
+    return;
+  }
+
+  elements.mapScreen.hidden = false;
+  elements.mapMessage.textContent = `${defeatedName}をたおした！草むらを進んで次の敵を探そう。`;
+  renderMap();
+}
+
+function finishGame() {
+  gameActive = false;
+  elements.battlefield.classList.remove("is-battling");
+  setAnswering(false);
+  elements.question.textContent = "ゲームオーバー";
+  elements.message.textContent = "HPがなくなってしまった……";
+  elements.ruler.hidden = true;
   elements.score.textContent = `正解数：${correctAnswers}`;
   elements.score.hidden = false;
   elements.restartButton.hidden = false;
 }
 
-function advanceAfterVictory() {
-  if (level >= enemies.length) {
-    finishGame(true);
+function tryGrassEncounter() {
+  if (Math.random() >= ENCOUNTER_CHANCE) return;
+
+  const starters = enemies.slice(0, 2).filter((enemy) => !defeatedEnemies.has(enemy.art));
+  if (starters.length > 0) {
+    const enemy = starters[Math.floor(Math.random() * starters.length)];
+    startBattle(enemy);
     return;
   }
 
-  level += 1;
-  document.querySelector("#level").textContent = String(level);
-  loadEnemy();
-  elements.message.textContent = `${elements.enemyName.textContent}があらわれた！`;
-  createQuestion();
+  const nextBoss = enemies.slice(2).find((enemy) => !defeatedEnemies.has(enemy.art));
+  if (nextBoss) startBattle(nextBoss);
+}
+
+function movePlayer(direction) {
+  if (elements.mapScreen.hidden || gameActive) return;
+
+  const offsets = {
+    up: { x: 0, y: -1 },
+    down: { x: 0, y: 1 },
+    left: { x: -1, y: 0 },
+    right: { x: 1, y: 0 },
+  };
+  const offset = offsets[direction];
+  if (!offset) return;
+
+  playerFacing = direction;
+  const nextX = playerPosition.x + offset.x;
+  const nextY = playerPosition.y + offset.y;
+  if (
+    nextX < 0 ||
+    nextY < 0 ||
+    nextY >= MAP_LAYOUT.length ||
+    nextX >= MAP_LAYOUT[0].length
+  ) return;
+
+  if (MAP_LAYOUT[nextY][nextX] === TILE.OBSTACLE) {
+    renderMap();
+    elements.mapMessage.textContent = "木や岩があって進めない！";
+    return;
+  }
+
+  playerPosition = { x: nextX, y: nextY };
+  renderMap();
+  const tile = MAP_LAYOUT[nextY][nextX];
+  if (tile === TILE.TALL_GRASS) {
+    elements.mapMessage.textContent = "草むらを歩いている……";
+    tryGrassEncounter();
+  } else if (tile === TILE.ROAD) {
+    elements.mapMessage.textContent = "土の道を進んでいる。草むらを探検しよう。";
+  } else {
+    elements.mapMessage.textContent = "芝生の上を歩いている。ここでは敵に出会わない。";
+  }
 }
 
 function startGame() {
   playerHp = PLAYER_MAX_HP;
-  level = 1;
   correctAnswers = 0;
-  gameActive = true;
-  elements.battlefield.classList.add("is-battling");
+  enemyHp = 0;
+  enemyMaxHp = 0;
+  currentAnswer = null;
+  currentEnemy = null;
+  defeatedEnemies = new Set();
+  playerPosition = { x: 10, y: 12 };
+  playerFacing = "down";
+  gameActive = false;
+  elements.mapScreen.hidden = false;
+  elements.battleScreen.hidden = true;
+  elements.clearScreen.hidden = true;
+  elements.battlefield.classList.remove("is-battling");
   elements.score.hidden = true;
   elements.restartButton.hidden = true;
-  elements.startButton.hidden = true;
-  document.querySelector("#level").textContent = "1";
-  loadEnemy();
-  createQuestion();
-  elements.message.textContent = "モンスターがあらわれた！問題に答えて攻撃しよう。";
-  setAnswering(true);
+  elements.mapMessage.textContent = "矢印キーか十字キーで歩こう。草むらで敵に出会うよ。";
+  updateDefeatCount();
+  renderMap();
 }
 
-elements.startButton.addEventListener("click", startGame);
+elements.directionPad.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-direction]");
+  if (button) movePlayer(button.dataset.direction);
+});
+
+document.addEventListener("keydown", (event) => {
+  const keyDirections = {
+    ArrowUp: "up",
+    ArrowDown: "down",
+    ArrowLeft: "left",
+    ArrowRight: "right",
+  };
+  const direction = keyDirections[event.key];
+  if (!direction || elements.mapScreen.hidden) return;
+  event.preventDefault();
+  movePlayer(direction);
+});
+
 elements.restartButton.addEventListener("click", startGame);
+elements.clearRestartButton.addEventListener("click", startGame);
 
 elements.answerForm.addEventListener("submit", (event) => {
   event.preventDefault();
   if (!gameActive || currentAnswer === null || elements.answerCm.value === "") return;
 
   const answeredCentimeters = Number(elements.answerCm.value);
-  const answeredMillimeters = level === 1 ? 0 : Number(elements.answerMm.value);
-  if (level > 1 && elements.answerMm.value === "") return;
+  const answeredMillimeters = questionStage === 1 ? 0 : Number(elements.answerMm.value);
+  if (questionStage > 1 && elements.answerMm.value === "") return;
 
   if (
     answeredCentimeters === currentAnswer.centimeters &&
@@ -458,25 +791,21 @@ elements.answerForm.addEventListener("submit", (event) => {
     updateHealth();
 
     if (enemyHp === 0) {
-      if (level >= enemies.length) {
-        finishGame(true);
-      } else {
-        advanceAfterVictory();
-      }
+      finishBattle();
       return;
     }
 
     createQuestion();
   } else {
     playerHp = Math.max(0, playerHp - 5);
-    const correctAnswer = level === 1
+    const correctAnswer = questionStage === 1
       ? `${currentAnswer.centimeters}cm`
       : `${currentAnswer.centimeters}cm ${currentAnswer.millimeters}mm`;
     elements.message.textContent = `ざんねん！正解は ${correctAnswer}。5ダメージを受けた！`;
     updateHealth();
 
     if (playerHp === 0) {
-      finishGame(false);
+      finishGame();
       return;
     }
     createQuestion();
@@ -486,3 +815,5 @@ elements.answerForm.addEventListener("submit", (event) => {
   elements.answerMm.value = "";
   elements.answerCm.focus();
 });
+
+startGame();

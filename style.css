@@ -21,9 +21,9 @@ body {
   place-items: center;
   padding: 28px 16px;
   background:
-    radial-gradient(circle at 15% 15%, #ffffff 0 2px, transparent 3px),
-    radial-gradient(circle at 83% 28%, #ffffff 0 3px, transparent 4px),
-    linear-gradient(145deg, #dceaff, #f3f7ff);
+    radial-gradient(circle at 15% 15%, #e8edc2 0 2px, transparent 3px),
+    radial-gradient(circle at 83% 28%, #e8edc2 0 3px, transparent 4px),
+    linear-gradient(145deg, #768d63, #c0c99b);
 }
 
 button,
@@ -32,21 +32,21 @@ input {
 }
 
 .game-shell {
-  width: min(100%, 720px);
+  width: min(100%, 960px);
   overflow: hidden;
-  border: 1px solid #d6e2fa;
-  border-radius: 24px;
-  background: #fff;
-  box-shadow: 0 24px 60px #253d7024;
+  border: 3px solid #536748;
+  border-radius: 14px;
+  background: #d7ddba;
+  box-shadow: 0 24px 60px #172a1b66;
 }
 
 .game-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 24px 32px;
+  padding: 18px 26px;
   color: #fff;
-  background: var(--navy);
+  background: linear-gradient(110deg, #253d35, #344f3c);
 }
 
 .eyebrow {
@@ -70,16 +70,207 @@ h1 {
 }
 
 .level-badge {
-  border: 1px solid #ffffff3d;
-  border-radius: 999px;
-  padding: 8px 14px;
-  color: #dce7ff;
+  border: 1px solid #d8c69388;
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: #f0dfab;
+  background: #171f21;
+  box-shadow: inset 0 1px 0 #ffffff20;
   font-size: 0.85rem;
   font-weight: 800;
 }
 
 .level-badge span {
   color: #fff;
+}
+
+.map-screen {
+  padding: 18px 24px 22px;
+  background: linear-gradient(180deg, #dbe3b7, #c4d29e);
+}
+
+.map-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  width: min(100%, 850px);
+  margin: 0 auto 12px;
+}
+
+.map-kicker {
+  margin-bottom: 3px;
+  color: #697956;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+}
+
+.map-heading h2 {
+  margin-bottom: 0;
+  color: #304637;
+  font-size: 1.15rem;
+}
+
+.map-legend {
+  display: flex;
+  gap: 12px;
+  color: #485840;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.map-legend span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.map-legend i {
+  width: 15px;
+  height: 15px;
+  border: 1px solid #30433066;
+  border-radius: 3px;
+}
+
+.legend-lawn {
+  background: #82c96b;
+}
+
+.legend-tree {
+  background: radial-gradient(circle, #398750 0 40%, #245f3e 41% 100%);
+}
+
+.legend-tall-grass {
+  background: repeating-linear-gradient(110deg, #347e43 0 3px, #73b85a 4px 6px);
+}
+
+.legend-road {
+  background: #c9a66c;
+}
+
+.map-frame {
+  width: min(100%, 850px);
+  margin: 0 auto;
+  overflow: hidden;
+  border: 7px solid #725033;
+  border-radius: 9px;
+  background: #725033;
+  box-shadow: 0 8px 18px #26351f5c, inset 0 0 0 2px #e1c68b;
+}
+
+.map-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  touch-action: none;
+}
+
+.map-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: min(100%, 560px);
+  margin: 18px auto 0;
+}
+
+.map-message {
+  max-width: 310px;
+  margin: 0;
+  color: #52617d;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.direction-pad {
+  display: grid;
+  flex: 0 0 auto;
+  grid-template-columns: repeat(3, 44px);
+  grid-template-rows: repeat(2, 42px);
+  gap: 4px;
+  touch-action: manipulation;
+}
+
+.direction-pad button {
+  border: 1px solid #c7d4e7;
+  border-radius: 10px;
+  color: #243b65;
+  background: linear-gradient(#fff, #e8eef8);
+  box-shadow: 0 3px 0 #c4cede;
+  font-size: 0.9rem;
+  font-weight: 900;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.direction-pad button:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #c4cede;
+}
+
+.direction-pad button:focus-visible {
+  outline: 3px solid #4169e1;
+  outline-offset: 2px;
+}
+
+.direction-pad button[data-direction="up"] {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.direction-pad button[data-direction="left"] {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.direction-pad button[data-direction="down"] {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.direction-pad button[data-direction="right"] {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.clear-screen {
+  padding: 52px 24px 60px;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 25%, #f5e8b7 0, #fff 42%),
+    #fff;
+}
+
+.clear-emblem {
+  display: grid;
+  width: 86px;
+  height: 86px;
+  place-items: center;
+  margin: 0 auto 18px;
+  border: 3px solid #e5bf5f;
+  border-radius: 50%;
+  color: #d29d2f;
+  background: #fff9df;
+  box-shadow: 0 0 0 8px #f4e9c2a6, 0 12px 28px #d6ae514d;
+  font-size: 3rem;
+}
+
+.clear-screen h2 {
+  margin: 0 0 10px;
+  color: #243b65;
+  font-size: clamp(1.7rem, 7vw, 2.4rem);
+}
+
+.clear-screen > p:not(.map-kicker) {
+  color: #52617d;
+}
+
+.clear-score {
+  font-weight: 800;
 }
 
 .battlefield {
@@ -185,12 +376,10 @@ h1 {
   animation: slime-bounce 1.8s ease-in-out infinite;
 }
 
-.is-battling .enemy-creature-goblin {
-  animation: goblin-sway 2.4s ease-in-out infinite;
-}
-
-.is-battling .enemy-creature-dragon {
-  animation: dragon-breathe 2.8s ease-in-out infinite;
+.is-battling .bat-wings {
+  animation: bat-flap 450ms ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 @keyframes enemy-hover {
@@ -199,41 +388,51 @@ h1 {
     translate: 0 0;
   }
 
-  @keyframes dragon-hover {
-    0%,
-    100% {
-      translate: 0 0;
-      rotate: 0deg;
-    }
-
-    50% {
-      translate: 0 -4px;
-      rotate: 0.6deg;
-    }
+  50% {
+    translate: 0 -7px;
   }
+}
 
-  @keyframes ember-glimmer {
-    from {
-      opacity: 0.62;
-    }
-
-    @keyframes zombie-glow {
-      from {
-        opacity: 0.55;
-      }
-
-      to {
-        opacity: 1;
-      }
-    }
-
-    to {
-      opacity: 1;
-    }
+@keyframes dragon-hover {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
   }
 
   50% {
-    translate: 0 -7px;
+    translate: 0 -4px;
+    rotate: 0.6deg;
+  }
+}
+
+@keyframes ember-glimmer {
+  from {
+    opacity: 0.62;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes zombie-glow {
+  from {
+    opacity: 0.55;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bat-flap {
+  from {
+    scale: 1 1;
+  }
+
+  to {
+    scale: 1.08 0.9;
   }
 }
 
@@ -245,28 +444,6 @@ h1 {
 
   50% {
     transform: scale(1.035, 0.96);
-  }
-}
-
-@keyframes goblin-sway {
-  0%,
-  100% {
-    rotate: 0deg;
-  }
-
-  50% {
-    rotate: -2deg;
-  }
-}
-
-@keyframes dragon-breathe {
-  0%,
-  100% {
-    scale: 1;
-  }
-
-  50% {
-    scale: 1.025;
   }
 }
 
@@ -494,6 +671,48 @@ footer {
     padding: 20px;
   }
 
+  .map-screen {
+    padding: 18px 14px 22px;
+  }
+
+  .map-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .map-legend {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    font-size: 0.65rem;
+  }
+
+  .map-legend i {
+    width: 12px;
+    height: 12px;
+  }
+
+  .map-frame {
+    border-width: 4px;
+    border-radius: 7px;
+  }
+
+  .map-controls {
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  .map-message {
+    max-width: none;
+    text-align: center;
+  }
+
+  .direction-pad {
+    grid-template-columns: repeat(3, 48px);
+    grid-template-rows: repeat(2, 42px);
+  }
+
   .battlefield {
     height: 330px;
   }
@@ -582,7 +801,8 @@ footer {
   .is-battling .enemy-creature,
   .is-battling .dragon-embers,
   .is-battling .robot-embers,
-  .is-battling .zombie-glow {
+  .is-battling .zombie-glow,
+  .is-battling .bat-wings {
     animation: none;
   }
 }

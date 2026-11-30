@@ -12,12 +12,55 @@
     <main class="game-shell">
       <header class="game-header">
         <div>
-          <p class="eyebrow">MATH RPG · MVP</p>
+          <p class="eyebrow">MATH RPG ADVENTURE</p>
           <h1>算数クエスト</h1>
         </div>
-        <div class="level-badge" aria-label="レベル 1">LV. <span id="level">1</span></div>
+        <div class="level-badge" aria-label="モンスター討伐数">
+          <span id="defeat-count">0</span>/<span id="enemy-count">5</span> 討伐
+        </div>
       </header>
 
+      <section id="map-screen" class="map-screen" aria-label="フィールドマップ">
+        <div class="map-heading">
+          <div>
+            <p class="map-kicker">WORLD MAP</p>
+            <h2>みどりの草原</h2>
+          </div>
+          <div class="map-legend" aria-label="マップの見かた">
+            <span><i class="legend-lawn"></i>芝生</span>
+            <span><i class="legend-tree"></i>木・岩</span>
+            <span><i class="legend-tall-grass"></i>草むら</span>
+            <span><i class="legend-road"></i>道</span>
+          </div>
+        </div>
+        <div class="map-frame">
+          <canvas
+            id="map-canvas"
+            class="map-canvas"
+            width="640"
+            height="448"
+            role="img"
+            aria-label="芝生、木や岩、草むら、土の道があるフィールド"
+          >
+            矢印キーまたは画面上の十字キーでフィールドを歩けます。
+          </canvas>
+        </div>
+        <div class="map-controls">
+          <p id="map-message" class="map-message" aria-live="polite">
+            矢印キーか十字キーで歩こう。草むらでモンスターに出会うよ。
+          </p>
+          <div id="direction-pad" class="direction-pad" role="group" aria-label="移動用十字キー">
+            <span></span>
+            <button type="button" data-direction="up" aria-label="上へ">▲</button>
+            <span></span>
+            <button type="button" data-direction="left" aria-label="左へ">◀</button>
+            <button type="button" data-direction="down" aria-label="下へ">▼</button>
+            <button type="button" data-direction="right" aria-label="右へ">▶</button>
+          </div>
+        </div>
+      </section>
+
+      <div id="battle-screen" hidden>
       <section class="battlefield" aria-label="バトルフィールド">
         <svg class="battle-background" viewBox="0 0 1000 440" preserveAspectRatio="none" aria-hidden="true">
           <defs>
@@ -153,11 +196,20 @@
           </div>
           <button id="submit-button" class="button button-primary" type="submit" disabled>こうげき！</button>
         </form>
-        <button id="start-button" class="button button-start" type="button">冒険をはじめる</button>
-        <button id="restart-button" class="button button-secondary" type="button" hidden>もう一度あそぶ</button>
+        <button id="restart-button" class="button button-secondary" type="button" hidden>最初からあそぶ</button>
         <p id="score" class="score" hidden></p>
       </section>
       <footer>正解すると攻撃、まちがえるとダメージを受けるよ。</footer>
+      </div>
+
+      <section id="clear-screen" class="clear-screen" aria-live="polite" hidden>
+        <div class="clear-emblem" aria-hidden="true">✦</div>
+        <p class="map-kicker">QUEST COMPLETE</p>
+        <h2>ゲームクリア！</h2>
+        <p>草原のモンスターをすべてたおした！</p>
+        <p id="clear-score" class="clear-score"></p>
+        <button id="clear-restart-button" class="button button-start" type="button">もう一度あそぶ</button>
+      </section>
     </main>
   </body>
 </html>
