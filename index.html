@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#172554" />
+    <title>算数クエスト</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="game-header">
+        <div>
+          <p class="eyebrow">MATH RPG · MVP</p>
+          <h1>算数クエスト</h1>
+        </div>
+        <div class="level-badge" aria-label="レベル 1">LV. <span id="level">1</span></div>
+      </header>
+
+      <section class="battlefield" aria-label="バトルフィールド">
+        <div class="character hero">
+          <div class="character-art" aria-hidden="true">🧙</div>
+          <div class="character-info">
+            <h2>ゆうしゃ</h2>
+            <div class="health-label">
+              <span>HP</span>
+              <span id="player-hp-text">30 / 30</span>
+            </div>
+            <div class="health-track" role="progressbar" aria-label="ゆうしゃのHP" aria-valuemin="0" aria-valuemax="30" aria-valuenow="30">
+              <div id="player-hp-bar" class="health-fill player-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="battle-divider" aria-hidden="true"><span>VS</span></div>
+
+        <div class="character enemy">
+          <div class="character-art" id="enemy-art" aria-hidden="true">👾</div>
+          <div class="character-info">
+            <h2 id="enemy-name">スライム</h2>
+            <div class="health-label">
+              <span>HP</span>
+              <span id="enemy-hp-text">20 / 20</span>
+            </div>
+            <div class="health-track" role="progressbar" aria-label="スライムのHP" aria-valuemin="0" aria-valuemax="20" aria-valuenow="20">
+              <div id="enemy-hp-bar" class="health-fill enemy-fill"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="battle-panel" aria-live="polite">
+        <p id="message" class="message">モンスターがあらわれた！問題に答えて攻撃しよう。</p>
+        <div class="question-card">
+          <p class="question-label">もんだい</p>
+          <p id="question" class="question">準備はいい？</p>
+        </div>
+        <form id="answer-form" class="answer-form">
+          <label class="sr-only" for="answer">答えを入力</label>
+          <input
+            id="answer"
+            name="answer"
+            type="number"
+            inputmode="numeric"
+            placeholder="答え"
+            autocomplete="off"
+            disabled
+            required
+          />
+          <button id="submit-button" class="button button-primary" type="submit" disabled>こうげき！</button>
+        </form>
+        <button id="start-button" class="button button-start" type="button">冒険をはじめる</button>
+        <button id="restart-button" class="button button-secondary" type="button" hidden>もう一度あそぶ</button>
+        <p id="score" class="score" hidden></p>
+      </section>
+      <footer>正解すると攻撃、まちがえるとダメージを受けるよ。</footer>
+    </main>
+  </body>
+</html>
